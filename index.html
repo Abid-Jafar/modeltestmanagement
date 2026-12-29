@@ -41,6 +41,13 @@ header small,footer{color:#c6d2f5}footer{text-align:center}header .alt,footer .a
 article{box-shadow:0 18px 36px #0006;transform-origin:50% 0}
 .wide{max-width:640px;margin:24px auto}table{width:100%;border-collapse:collapse}td{border-bottom:1px solid var(--line);padding:6px}
 .nav{margin-bottom:8px}.stu{border-bottom:1px solid var(--line);padding:10px 0}.stu button{padding:2px 10px;font-size:14px}
+#card{display:none}
+@media print{
+  body{background:#fff!important;color:#000}body>*:not(#card){display:none!important}
+  #card{display:block;padding:8mm}#card header,#card h2,#card h3{text-align:center;margin:4px auto}
+  #card .logo{margin:auto}#card table{margin-bottom:14px;break-inside:avoid}#card td{border:1px solid #555}
+  #card .sign{display:flex;justify-content:space-between;margin-top:48px}@page{size:A4;margin:10mm}
+}
 </style>
 </head>
 <body>
@@ -117,12 +124,13 @@ article{box-shadow:0 18px 36px #0006;transform-origin:50% 0}
     <button class="alt" id="signout">Sign out</button>
   </div>
 </section>
+<div id="card"></div>
 <footer><p>Developed by Abid Jafar (CSE)</p></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
 // ▼▼ Paste your two values from Supabase (Project Settings > API) ▼▼
-const SUPABASE_URL = "https://jpcmfckfwvinnoeznrlj.supabase.co";
+const SUPABASE_URL = "https://jpcmfckfwvinnoeznrlj.supabase.co"";
 const SUPABASE_KEY = "sb_publishable_068TlwCjrcgUKEKf7uALyQ_se3ZVrEE"; // never the secret / service_role key
 const FIELDS = ["section","title","subject","date","notice","solve","result","suggestion"];
 const $ = id => document.getElementById(id);
@@ -145,12 +153,26 @@ function render(){
   document.querySelectorAll("[role=tab]").forEach(b => b.setAttribute("aria-selected", b.dataset.s === tab));
   const rows = Object.entries(view.results);
   $("mine").innerHTML = `<h3>My Result / আমার ফলাফল</h3><p>${esc(view.name)}</p>` +
+    (rows.length ? `<button onclick="printCard(view, norm($('phone').value))">Print Report Card / রিপোর্ট কার্ড</button>` : "") +
     (rows.length ? `<table>${rows.map(([k,v]) => `<tr><td>${esc(k)}</td><td><b>${esc(v)}</b></td></tr>`).join("")}</table>` : "<p>Not published yet. এখনো প্রকাশিত হয়নি।</p>");
   const items = view.items.filter(x => x.section === tab && [x.title,x.subject,x.notice].join(" ").toLowerCase().includes(q));
   $("list").innerHTML = items.map(x => `<article><h3>${esc(x.title)}</h3><div>${esc(x.subject)} <small>${esc(x.date)}</small></div>
     ${x.notice ? `<p class="notice">${esc(x.notice)}</p>` : ""}
     <div class="row">${link(x.solve,"Solve Sheet")}${link(x.result,"Result")}${link(x.suggestion,"Suggestion & Class")}</div></article>`).join("") || "<p>Nothing found.</p>";
   tilt();
+}
+function printCard(student, phone){
+  const exams = {};
+  Object.entries(student.results || {}).forEach(([k,v]) => {
+    const i = k.indexOf(" · ");
+    (exams[i < 0 ? "Result" : k.slice(0,i)] ||= []).push([i < 0 ? k : k.slice(i+3), v]);
+  });
+  const logo = safeLogo(document.querySelector(".logo").getAttribute("src"));
+  $("card").innerHTML = `<header>${logo ? `<img class="logo" src="${logo}" alt="">` : ""}<h2>RTS · Road To Success</h2><h3>Report Card</h3></header>
+    <p><b>Name:</b> ${esc(student.name)}<br><b>Phone:</b> ${esc(phone)}<br><b>Printed:</b> ${new Date().toLocaleDateString("en-GB")}</p>
+    ${Object.entries(exams).map(([name,rows]) => `<table><tr><td colspan="2"><b>${esc(name)}</b></td></tr>${rows.map(([k,v]) => `<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`).join("")}</table>`).join("")}
+    <div class="sign"><span>Guardian’s signature</span><span>Authorised signature</span></div>`;
+  setTimeout(() => window.print(), 100);
 }
 function tilt(){
   if(matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -198,7 +220,7 @@ function renderStudents(){
   $("count").textContent = `অ্যাক্সেস চালু: ${on} · বন্ধ: ${db.students.length-on} · আইটেম: ${db.items.length}`;
   const found = db.students.filter(s => (s.name+" "+s.phone).toLowerCase().includes(q));
   $("students").innerHTML = found.slice(0,50).map(s => `<div class="stu"><b>${esc(s.name)}</b> ${esc(s.phone)}<br>PIN: <code>${esc(s.pin)}</code> ${s.active?"":"(অ্যাক্সেস বন্ধ)"}
-    <div class="row" data-phone="${esc(s.phone)}"><button class="alt" data-act="toggle">${s.active?"বন্ধ করুন":"চালু করুন"}</button><button class="alt" data-act="pin">নতুন PIN</button><button class="alt" data-act="del">মুছুন</button></div></div>`).join("")
+    <div class="row" data-phone="${esc(s.phone)}"><button class="alt" data-act="toggle">${s.active?"বন্ধ করুন":"চালু করুন"}</button><button class="alt" data-act="pin">নতুন PIN</button><button class="alt" data-act="del">মুছুন</button><button class="alt" data-act="card">রিপোর্ট কার্ড</button></div></div>`).join("")
     + (found.length > 50 ? "<p>আরও আছে, খুঁজে বের করুন।</p>" : "");
   $("exams").innerHTML = examsOf().map(x => `<p>✓ ${esc(x)}</p>`).join("");
 }
@@ -267,6 +289,7 @@ $("template").onclick = () => download("result-template.csv", "\uFEFFphone,name,
 $("students").onclick = async e => {
   const b = e.target.closest("button"); if(!b) return;
   const act = b.dataset.act, s = db.students.find(x => x.phone === b.parentNode.dataset.phone);
+  if(act === "card") return Object.keys(s.results).length ? printCard(s, s.phone) : msg("এই স্টুডেন্টের কোনো রেজাল্ট নেই।");
   if(act !== "toggle" && !b.dataset.sure){ b.dataset.sure = 1; b.textContent = "নিশ্চিত? আবার চাপুন"; return; }
   const t = sb.from("students");
   await run((act === "del" ? t.delete() : t.update(act === "toggle" ? {active:!s.active} : {pin:newPin(), fails:0, locked_until:null})).eq("phone",s.phone));
