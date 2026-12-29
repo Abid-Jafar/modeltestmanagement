@@ -1,0 +1,335 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RTS: Road To Success | HSC Model Test 2027</title>
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600&family=Noto+Serif+Bengali:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#17324d;--paper:#f2f5f7;--sheet:#fff;--pen:#2747c7;--mark:#ffe16b;--line:#cfd9e2}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.6 'Hind Siliguri',system-ui,sans-serif}
+h1,h2,h3{font-family:'Noto Serif Bengali',serif;line-height:1.35;margin:0 0 6px}
+main,header,footer{max-width:760px;margin:auto;padding:16px}
+input,textarea,select{width:100%;font:inherit;padding:10px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);margin:4px 0 8px}
+button,.btn{font:inherit;font-weight:600;padding:8px 14px;border-radius:8px;border:1px solid var(--pen);background:var(--pen);color:#fff;cursor:pointer;text-decoration:none;display:inline-block}
+.alt{background:transparent;color:var(--pen)}
+.off{border:1px dashed var(--line);color:#667b8e;padding:8px 14px;border-radius:8px}
+:focus-visible{outline:3px solid var(--mark);outline-offset:2px}
+.gate{max-width:420px;margin:8vh auto;background:var(--sheet);padding:28px;border-top:8px solid var(--pen);border-radius:4px 4px 16px 16px}
+.omr{display:flex;justify-content:space-between;margin:0 0 12px}
+.omr i{width:24px;height:24px;border:2px solid var(--pen);border-radius:50%;font:600 13px/20px system-ui;text-align:center}
+.omr i.on{background:var(--ink);border-color:var(--ink);color:#fff}
+small{color:#566c80}.err{color:#b3261e;min-height:1.6em;margin:0}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+header .row{justify-content:space-between}
+.tabs button{flex:1;background:transparent;color:var(--ink);border:0;border-bottom:4px solid var(--line);border-radius:0}
+.tabs button[aria-selected=true]{border-color:var(--pen);background:var(--mark)}
+article{background:var(--sheet);padding:18px;margin:14px 0;border-radius:12px;border:1px solid var(--line)}
+.notice{background:#fff6c9;padding:8px 12px;border-radius:6px;white-space:pre-wrap}
+dialog{width:min(640px,96vw);border:0;border-radius:14px;padding:20px;color:var(--ink)}
+dialog::backdrop{background:#17324d99}
+body{background:linear-gradient(#0b1533,#1b2f6b) fixed;color:#fff;overflow-x:hidden}
+.gate,article,dialog{color:var(--ink)}.gate{box-shadow:0 30px 60px #0008}
+header small,footer{color:#c6d2f5}footer{text-align:center}header .alt,footer .alt,.tabs button{color:#fff}
+.tabs button[aria-selected=true]{color:var(--ink)}
+.logo{max-width:96px;max-height:72px;display:block}
+.scene{height:230px;perspective:800px;display:grid;place-items:center}
+.stack{width:180px;height:130px;position:relative;transform-style:preserve-3d;transform:rotateX(var(--x,58deg)) rotateZ(var(--z,-38deg))}
+.stack b{position:absolute;inset:0;border-radius:12px;background:#fff;color:#2747c7;display:grid;place-items:center;font:700 30px system-ui;box-shadow:0 0 24px #0005;transform:translateZ(calc(var(--i)*var(--gap,26px)))}
+.stack b:nth-child(1){background:#2747c7}.stack b:nth-child(2){background:#ffe16b}
+article{box-shadow:0 18px 36px #0006;transform-origin:50% 0}
+.wide{max-width:640px;margin:24px auto}table{width:100%;border-collapse:collapse}td{border-bottom:1px solid var(--line);padding:6px}
+.nav{margin-bottom:8px}.stu{border-bottom:1px solid var(--line);padding:10px 0}.stu button{padding:2px 10px;font-size:14px}
+</style>
+</head>
+<body>
+<section id="gate" class="gate" hidden>
+  <img class="logo" alt="Logo" hidden>
+  <h1>RTS · Road To Success</h1>
+  <p>HSC Model Test 2027</p>
+  <label>Phone number / ফোন নম্বর<input id="phone" type="tel" placeholder="017XXXXXXXX" autocomplete="username"></label>
+  <label>Personal PIN / ব্যক্তিগত পিন<input id="pin" type="password" autocomplete="current-password"></label>
+  <p class="err" id="err" role="alert"></p>
+  <button id="enter">Enter / প্রবেশ করুন</button>
+  <p><small>Do not share your PIN. তোমার পিন কাউকে দিও না।</small></p>
+</section>
+
+<div id="app" hidden>
+  <header>
+    <div class="row"><div><img class="logo" alt="Logo" hidden><h1>RTS</h1><small>Road To Success</small></div><button class="alt" id="logout">Log out / বের হন</button></div>
+    <div class="scene" aria-hidden="true"><div class="stack" id="stack"><b style="--i:0"></b><b style="--i:1"></b><b style="--i:2">RTS</b></div></div>
+    <article id="mine"></article>
+    <div class="row tabs" role="tablist">
+      <button role="tab" data-s="mt">HSC Model Test 2027<br>মডেল টেস্ট</button>
+      <button role="tab" data-s="pr">Practical Section<br>ব্যবহারিক</button>
+    </div>
+    <input id="q" type="search" placeholder="Search / খুঁজুন" aria-label="Search">
+  </header>
+  <main id="list"></main>
+</div>
+
+<section id="passBox" class="gate" hidden>
+  <h2>Admin login</h2>
+  <label>Email<input id="email" type="email"></label><label>Password<input id="pass" type="password"></label>
+  <p class="err" id="aerr"></p><button id="passBtn">Sign in</button>
+</section>
+
+<section id="admin" class="gate wide" hidden>
+  <h2>Admin / অ্যাডমিন</h2>
+  <p id="count" class="notice"></p>
+  <div class="row nav"><button data-p="students">স্টুডেন্ট</button><button class="alt" data-p="results">রেজাল্ট</button><button class="alt" data-p="exams">পরীক্ষা</button><button class="alt" data-p="pub">পাবলিশ</button></div>
+  <p id="msg" role="status"></p>
+
+  <div data-panel="students">
+    <h3>Student access / অ্যাক্সেস দিন</h3>
+    <input id="s_name" placeholder="নাম" aria-label="Student name">
+    <input id="s_phone" type="tel" placeholder="017XXXXXXXX" aria-label="Student phone">
+    <button id="addStudent">অ্যাক্সেস দিন</button>
+    <label>অনেকজন একসাথে (CSV: phone, name)<input id="csv" type="file" accept=".csv"></label>
+    <input id="s_q" type="search" placeholder="স্টুডেন্ট খুঁজুন" aria-label="Search students">
+    <div id="students"></div>
+    <button class="alt" id="pins">Download PIN list</button>
+  </div>
+
+  <div data-panel="results" hidden>
+    <h3>Upload result / রেজাল্ট আপলোড</h3>
+    <label>পরীক্ষার নাম<input id="r_exam" placeholder="Model Test 01"></label>
+    <label>CSV (phone, এরপর বিষয়ভিত্তিক নম্বর)<input id="r_csv" type="file" accept=".csv"></label>
+    <button class="alt" id="template">Download blank template</button>
+    <p><small>একই পরীক্ষার নামে আবার আপলোড করলে আগের রেজাল্ট বদলে যাবে।</small></p>
+    <div id="exams"></div>
+  </div>
+
+  <div data-panel="exams" hidden><label>Item<select id="pick"></select></label>
+  <label>Section<select id="f_section"><option value="mt">HSC Model Test 2027</option><option value="pr">Practical Section</option></select></label>
+  <label>Title<input id="f_title"></label><label>Subject<input id="f_subject"></label>
+  <label>Date<input id="f_date" type="date"></label><label>Notice<textarea id="f_notice"></textarea></label>
+  <label>Solve Sheet link<input id="f_solve" type="url"></label>
+  <label>Result Update link (seen by ALL students)<input id="f_result" type="url"></label>
+  <label>Suggestion / Solve Class link<input id="f_suggestion" type="url"></label>
+  <div class="row"><button id="save">Save item</button><button class="alt" id="del">Delete item</button></div>
+  </div>
+
+  <div data-panel="pub" hidden>
+    <label>Logo / লোগো<input id="logoFile" type="file" accept="image/*"></label>
+    <p><small>সব পরিবর্তন সাথে সাথে সেভ হয়।</small></p>
+    <button class="alt" id="signout">Sign out</button>
+  </div>
+</section>
+<footer><p>Developed by Abid Jafar (CSE)</p></footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+// ▼▼ Paste your two values from Supabase (Project Settings > API) ▼▼
+const SUPABASE_URL = "https://jpcmfckfwvinnoeznrlj.supabase.co";
+const SUPABASE_KEY = "sb_publishable_068TlwCjrcgUKEKf7uALyQ_se3ZVrEE"; // never the secret / service_role key
+const FIELDS = ["section","title","subject","date","notice","solve","result","suggestion"];
+const $ = id => document.getElementById(id);
+const get = (s,k) => {try{return window[s].getItem(k)}catch(e){return null}};
+const put = (s,k,v) => {try{v===null ? window[s].removeItem(k) : window[s].setItem(k,v); return true}catch(e){return false}};
+const norm = v => String(v||"").replace(/[০-৯]/g, d => "০১২৩৪৫৬৭৮৯".indexOf(d)).replace(/\D/g,"").replace(/^(00)?880/,"0").replace(/^1(?=\d{9}$)/,"01");
+const validPhone = p => /^01[3-9]\d{8}$/.test(p);
+const esc = s => String(s||"").replace(/[&<>"']/g, c => "&#"+c.charCodeAt(0)+";");
+const safeLogo = v => /^data:image\//.test(v||"") ? v : "";
+let view = null, tab = "mt", sb, db = {students:[], items:[], logo:""};
+/* student side */
+function showLogo(v){
+  document.querySelectorAll(".logo").forEach(i => { i.hidden = !safeLogo(v); if(safeLogo(v)) i.src = v; });
+}
+function link(url,label){
+  return /^https?:\/\//i.test(url) ? `<a class="btn" href="${esc(url)}" target="_blank" rel="noopener">${label}</a>` : `<span class="off">${label}: শীঘ্রই</span>`;
+}
+function render(){
+  const q = $("q").value.trim().toLowerCase();
+  document.querySelectorAll("[role=tab]").forEach(b => b.setAttribute("aria-selected", b.dataset.s === tab));
+  const rows = Object.entries(view.results);
+  $("mine").innerHTML = `<h3>My Result / আমার ফলাফল</h3><p>${esc(view.name)}</p>` +
+    (rows.length ? `<table>${rows.map(([k,v]) => `<tr><td>${esc(k)}</td><td><b>${esc(v)}</b></td></tr>`).join("")}</table>` : "<p>Not published yet. এখনো প্রকাশিত হয়নি।</p>");
+  const items = view.items.filter(x => x.section === tab && [x.title,x.subject,x.notice].join(" ").toLowerCase().includes(q));
+  $("list").innerHTML = items.map(x => `<article><h3>${esc(x.title)}</h3><div>${esc(x.subject)} <small>${esc(x.date)}</small></div>
+    ${x.notice ? `<p class="notice">${esc(x.notice)}</p>` : ""}
+    <div class="row">${link(x.solve,"Solve Sheet")}${link(x.result,"Result")}${link(x.suggestion,"Suggestion & Class")}</div></article>`).join("") || "<p>Nothing found.</p>";
+  tilt();
+}
+function tilt(){
+  if(matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const y = Math.min(scrollY/300,1), st = $("stack").style;
+  st.setProperty("--x", 58-30*y+"deg"); st.setProperty("--z", -38+38*y+"deg"); st.setProperty("--gap", 26+30*y+"px");
+  const left = document.documentElement.scrollHeight - innerHeight - scrollY;
+  document.querySelectorAll("#list article").forEach(a => {
+    const t = Math.max(0, Math.min((a.parentNode.getBoundingClientRect().top + a.offsetTop - a.parentNode.offsetTop - innerHeight*.65)/(innerHeight*.35), 1, left/200));
+    a.style.transform = `perspective(900px) rotateX(${t*40}deg)`;
+  });
+}
+async function login(){
+  const phone = norm($("phone").value), pin = $("pin").value.trim();
+  if(!validPhone(phone) || !pin) return $("err").textContent = "সঠিক ফোন নম্বর ও পিন লিখো।";
+  $("err").textContent = "Checking… যাচাই হচ্ছে";
+  const {data,error} = await sb.rpc("portal",{p_phone:phone, p_pin:pin});
+  if(error) return $("err").textContent = "সংযোগে সমস্যা। আবার চেষ্টা করো।";
+  if(!data) return $("err").textContent = "নম্বর অথবা পিন সঠিক নয়।";
+  if(data.locked) return $("err").textContent = "অনেকবার ভুল হয়েছে। ১৫ মিনিট পর চেষ্টা করো।";
+  view = data; put("localStorage","rts_phone",phone); put("sessionStorage","rts_pin",pin);
+  $("err").textContent = ""; $("gate").hidden = true; $("app").hidden = false; render();
+}
+
+/* admin: open index.html#admin */
+const newPin = () => Array.from(crypto.getRandomValues(new Uint32Array(8)), n => "ABCDEF0123456789"[n%16]).join("");
+const msg = t => $("msg").textContent = t;
+async function run(query){
+  const {data,error} = await query;
+  if(error){ msg("Failed: "+error.message); throw error; }
+  return data;
+}
+async function refresh(text){
+  const students = [];
+  for(let from=0;;from+=1000){
+    const page = await run(sb.from("students").select("*").order("name").order("phone").range(from,from+999));
+    students.push(...page); if(page.length < 1000) break;
+  }
+  const items = await run(sb.from("items").select("*").order("id",{ascending:false}));
+  db = {students, items, logo:await run(sb.rpc("get_logo"))};
+  showLogo(db.logo); renderStudents(); msg(text);
+}
+const examsOf = () => [...new Set(db.students.flatMap(s => Object.keys(s.results).filter(k => k.includes(" · ")).map(k => k.split(" · ")[0])))];
+function renderStudents(){
+  const q = $("s_q").value.trim().toLowerCase(), on = db.students.filter(s => s.active).length;
+  $("count").textContent = `অ্যাক্সেস চালু: ${on} · বন্ধ: ${db.students.length-on} · আইটেম: ${db.items.length}`;
+  const found = db.students.filter(s => (s.name+" "+s.phone).toLowerCase().includes(q));
+  $("students").innerHTML = found.slice(0,50).map(s => `<div class="stu"><b>${esc(s.name)}</b> ${esc(s.phone)}<br>PIN: <code>${esc(s.pin)}</code> ${s.active?"":"(অ্যাক্সেস বন্ধ)"}
+    <div class="row" data-phone="${esc(s.phone)}"><button class="alt" data-act="toggle">${s.active?"বন্ধ করুন":"চালু করুন"}</button><button class="alt" data-act="pin">নতুন PIN</button><button class="alt" data-act="del">মুছুন</button></div></div>`).join("")
+    + (found.length > 50 ? "<p>আরও আছে, খুঁজে বের করুন।</p>" : "");
+  $("exams").innerHTML = examsOf().map(x => `<p>✓ ${esc(x)}</p>`).join("");
+}
+function fill(id){
+  $("pick").innerHTML = '<option value="">+ New item</option>' + db.items.map(x => `<option value="${x.id}">${x.section==="pr"?"[Practical]":"[MT]"} ${esc(x.title)}</option>`).join("");
+  $("pick").value = id || "";
+  const item = db.items.find(x => String(x.id) === String(id)) || {section:"mt"};
+  FIELDS.forEach(f => $("f_"+f).value = item[f] || "");
+}
+async function openAdmin(){
+  if(!await run(sb.rpc("is_admin"))) return $("aerr").textContent = "This account is not an admin.";
+  $("passBox").hidden = true; $("admin").hidden = false; await refresh("Ready"); fill();
+}
+function parseCSV(t){
+  const rows = []; let row = [], cell = "", quoted = false;
+  t = t.replace(/^\uFEFF/,"") + "\n";
+  for(let i=0;i<t.length;i++){
+    const c = t[i];
+    if(quoted){ if(c !== '"') cell += c; else if(t[i+1] === '"'){ cell += '"'; i++; } else quoted = false; }
+    else if(c === '"') quoted = true;
+    else if(c === ",") { row.push(cell.trim()); cell = ""; }
+    else if(c === "\n") { row.push(cell.trim()); if(row.some(Boolean)) rows.push(row); row = []; cell = ""; }
+    else cell += c;
+  }
+  return rows;
+}
+function download(name,text){
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([text])); a.download = name; a.click();
+}
+const fileText = async e => { const t = await e.target.files[0].text(); e.target.value = ""; return t; };
+
+const save = async (rows,text) => { await run(sb.from("students").upsert(rows,{onConflict:"phone"})); await refresh(text); };
+$("addStudent").onclick = async () => {
+  const phone = norm($("s_phone").value), name = $("s_name").value.trim();
+  if(!validPhone(phone) || !name) return msg("নাম আর সঠিক ফোন নম্বর দিন।");
+  await save([{phone,name}],"Student saved"); $("s_phone").value = $("s_name").value = ""; $("s_q").value = phone; renderStudents();
+};
+async function readCSV(e){
+  const [header=[],...rows] = parseCSV(await fileText(e));
+  const low = header.map(h => h.toLowerCase());
+  return {header, rows, ph:low.indexOf("phone"), nm:low.indexOf("name")};
+}
+$("csv").onchange = async e => {
+  const {rows,ph,nm} = await readCSV(e);
+  if(ph < 0 || nm < 0) return msg("CSV needs phone and name columns.");
+  const bad = rows.flatMap((r,i) => validPhone(norm(r[ph])) && r[nm] ? [] : [i+2]);
+  if(bad.length) return msg("Nothing changed. Fix row(s): "+bad.join(", "));
+  const list = new Map(rows.map(r => [norm(r[ph]), {phone:norm(r[ph]), name:r[nm]}]));
+  await save([...list.values()], list.size+" students imported");
+};
+$("r_csv").onchange = async e => {
+  const {header,rows,ph,nm} = await readCSV(e), exam = $("r_exam").value.trim().replace(/ · /g," - ");
+  if(!exam) return msg("আগে পরীক্ষার নাম লিখে ফাইলটা আবার দিন।");
+  if(ph < 0) return msg("CSV needs a phone column.");
+  await refresh("Uploading…");
+  const byPhone = new Map(db.students.map(s => [s.phone,s]));
+  const bad = rows.flatMap((r,i) => byPhone.has(norm(r[ph])) ? [] : [i+2]);
+  if(bad.length) return msg("Nothing changed. No matching student for row(s): "+bad.join(", "));
+  db.students.forEach(s => Object.keys(s.results).forEach(k => { if(k.startsWith(exam+" · ")) delete s.results[k]; }));
+  rows.forEach(r => header.forEach((h,i) => { if(i !== ph && i !== nm && h.toLowerCase() !== "pin" && r[i]) byPhone.get(norm(r[ph])).results[exam+" · "+h] = r[i]; }));
+  await save(db.students.map(({phone,name,results}) => ({phone,name,results})), `${exam}: ${rows.length} results published`);
+};
+const csvCell = v => '"' + String(v).replace(/^[=+\-@]/,"'$&").replace(/"/g,'""') + '"';
+$("template").onclick = () => download("result-template.csv", "\uFEFFphone,name,Physics,Chemistry,Total\n" + db.students.filter(s => s.active).map(s => [s.phone,s.name].map(csvCell).join(",")+",,,").join("\n"));
+$("students").onclick = async e => {
+  const b = e.target.closest("button"); if(!b) return;
+  const act = b.dataset.act, s = db.students.find(x => x.phone === b.parentNode.dataset.phone);
+  if(act !== "toggle" && !b.dataset.sure){ b.dataset.sure = 1; b.textContent = "নিশ্চিত? আবার চাপুন"; return; }
+  const t = sb.from("students");
+  await run((act === "del" ? t.delete() : t.update(act === "toggle" ? {active:!s.active} : {pin:newPin(), fails:0, locked_until:null})).eq("phone",s.phone));
+  await refresh("Updated");
+};
+$("s_q").oninput = renderStudents;
+document.querySelectorAll("[data-p]").forEach(b => b.onclick = () => {
+  document.querySelectorAll("[data-p]").forEach(x => x.classList.toggle("alt", x !== b));
+  document.querySelectorAll("[data-panel]").forEach(x => x.hidden = x.dataset.panel !== b.dataset.p);
+});
+$("pins").onclick = () => download("rts-pins.csv", "\uFEFFphone,name,pin\n" + db.students.filter(s => s.active).map(s => [s.phone,s.name,s.pin].map(csvCell).join(",")).join("\n"));
+$("pick").onchange = () => fill($("pick").value);
+$("save").onclick = async () => {
+  if(!$("f_title").value.trim()) return msg("Add a title first.");
+  const id = $("pick").value, item = {};
+  FIELDS.forEach(f => item[f] = $("f_"+f).value.trim());
+  const row = await run((id ? sb.from("items").update(item).eq("id",id) : sb.from("items").insert(item)).select().single());
+  await refresh("Saved. Students see it now."); fill(row.id);
+};
+$("del").onclick = async () => {
+  const id = $("pick").value, b = $("del");
+  if(!id) return;
+  if(b.dataset.id !== id){ b.dataset.id = id; return msg("Press Delete item again to confirm."); }
+  await run(sb.from("items").delete().eq("id",id)); await refresh("Deleted"); fill();
+};
+$("logoFile").onchange = async e => {
+  let logo;
+  try{
+    const img = await createImageBitmap(e.target.files[0]), k = Math.min(1, 192/Math.max(img.width,img.height));
+    const c = document.createElement("canvas"); c.width = img.width*k; c.height = img.height*k;
+    c.getContext("2d").drawImage(img,0,0,c.width,c.height); logo = c.toDataURL();
+  }catch(x){ return msg("Choose a PNG or JPG image."); }
+  await run(sb.from("settings").upsert({id:1,logo})); await refresh("Logo saved");
+};
+$("passBtn").onclick = async () => {
+  $("aerr").textContent = "";
+  const {error} = await sb.auth.signInWithPassword({email:$("email").value.trim(), password:$("pass").value});
+  if(error) return $("aerr").textContent = error.message;
+  openAdmin();
+};
+$("pass").onkeydown = e => { if(e.key === "Enter") $("passBtn").click(); };
+$("signout").onclick = async () => { await sb.auth.signOut(); location.reload(); };
+$("enter").onclick = login;
+$("phone").onkeydown = $("pin").onkeydown = e => { if(e.key === "Enter") login(); };
+$("logout").onclick = () => { put("sessionStorage","rts_pin",null); location.reload(); };
+$("q").oninput = render;
+document.querySelectorAll("[role=tab]").forEach(b => b.onclick = () => { tab = b.dataset.s; render(); });
+addEventListener("scroll", () => { if(view) requestAnimationFrame(tilt); }, {passive:true});
+addEventListener("hashchange", () => location.reload());
+
+(async () => {
+  if(!window.supabase || !SUPABASE_URL.startsWith("https://")) return document.body.prepend("Setup needed: add your Supabase URL and key in index.html.");
+  sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  if(location.hash === "#admin"){
+    const {data} = await sb.auth.getSession();
+    $("passBox").hidden = false; if(data.session) openAdmin(); return;
+  }
+  $("gate").hidden = false;
+  showLogo((await sb.rpc("get_logo")).data);
+  $("phone").value = get("localStorage","rts_phone") || "";
+  $("pin").value = get("sessionStorage","rts_pin") || "";
+  if($("pin").value) login();
+})();
+</script>
+</body>
+</html>
