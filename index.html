@@ -51,6 +51,7 @@ article{box-shadow:0 18px 36px #0006;transform-origin:50% 0}
 .chk{display:inline-flex;gap:4px;align-items:center}.chk input,.marks input{width:auto;margin:0}.marks input{width:72px}
 .exam{border:1px solid var(--line);border-top:6px solid var(--pen);border-radius:12px;padding:14px;margin:14px 0}
 .tiles{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.tiles div{flex:1;min-width:76px;background:var(--paper);border-radius:8px;padding:8px;text-align:center}.tiles b{display:block;font-size:22px}
+.undo{position:fixed;left:12px;right:12px;bottom:12px;z-index:20;max-width:520px;margin:auto;padding:12px;border-radius:10px;background:#fff6c9;color:var(--ink);box-shadow:0 8px 24px #0006;display:flex;gap:12px;justify-content:space-between;align-items:center}
 </style>
 </head>
 <body>
@@ -116,8 +117,9 @@ article{box-shadow:0 18px 36px #0006;transform-origin:50% 0}
     <div id="exams"></div>
   </div>
 
-  <div data-panel="exams" hidden><label>Item<select id="pick"></select></label>
-  <label>New section name<input id="sec_name"></label><div class="row"><button class="alt" id="addSec">Add section</button><button class="alt" id="delSec">Delete selected section</button></div>
+  <div data-panel="exams" hidden>
+  <div id="itemList"></div><hr><label>Item<select id="pick"></select></label>
+  <label>New section name<input id="sec_name"></label><div class="row"><button class="alt" id="addSec">Add section</button></div>
   <label>Section<select id="f_section"></select></label>
   <label>Batch (empty = all students)<input id="f_batch" list="batches"></label>
   <label>Title<input id="f_title"></label><label>Subject<input id="f_subject"></label>
@@ -126,7 +128,7 @@ article{box-shadow:0 18px 36px #0006;transform-origin:50% 0}
   <label>Result Update link (seen by ALL students)<input id="f_result" type="url"></label>
   <label>Suggestion / Solve Class link<input id="f_suggestion" type="url"></label>
   <p>এই item-এ কী কী থাকবে:</p><div class="row"><label class="chk"><input type="checkbox" data-part="notice">Notice</label><label class="chk"><input type="checkbox" data-part="solve">Solve sheet</label><label class="chk"><input type="checkbox" data-part="result">Result link</label><label class="chk"><input type="checkbox" data-part="suggestion">Suggestion/Class</label><label class="chk"><input type="checkbox" data-part="marks">Marks</label></div>
-  <div class="row"><button id="save">Save item</button><button class="alt" id="del">Delete item</button></div>
+  <div class="row"><button id="save">Save item</button></div>
   </div>
 
   <div data-panel="sms" hidden>
@@ -148,6 +150,7 @@ article{box-shadow:0 18px 36px #0006;transform-origin:50% 0}
   </div>
 </section>
 <div id="card"></div>
+<div id="undoBar" class="undo" hidden><span id="undoText"></span> <button id="undoBtn">Undo</button></div>
 <footer><p>Developed by Abid Jafar (CSE)</p></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
@@ -257,7 +260,7 @@ async function refresh(text){
   $("bfilter").innerHTML = '<option value="">All batches</option>' + batches.map(b => `<option>${esc(b)}</option>`).join("");
   $("bfilter").value = batches.includes(keep) ? keep : "";
   $("f_section").innerHTML = db.sections.map(x => `<option value="${esc(x.id)}">${esc(x.name)}</option>`).join("");
-  showLogo(db.logo); renderStudents(); fillExams(); msg(text);
+  showLogo(db.logo); renderStudents(); renderItems(); fillExams(); msg(text);
 }
 const examsOf = () => [...new Set(db.students.flatMap(s => Object.keys(s.results).filter(k => k.includes(" · ")).map(k => k.split(" · ")[0])))];
 function renderStudents(){
@@ -379,12 +382,6 @@ $("save").onclick = async () => {
   const row = await run((id ? sb.from("items").update(item).eq("id",id) : sb.from("items").insert(item)).select().single());
   await refresh("Saved. Students see it now."); fill(row.id);
 };
-$("del").onclick = async () => {
-  const id = $("pick").value, b = $("del");
-  if(!id) return;
-  if(b.dataset.id !== id){ b.dataset.id = id; return msg("Press Delete item again to confirm."); }
-  await run(sb.from("items").delete().eq("id",id)); await refresh("Deleted"); fill();
-};
 $("logoFile").onchange = async e => {
   let logo;
   try{
@@ -417,12 +414,6 @@ $("addSec").onclick = async () => {
   const name = $("sec_name").value.trim(); if(!name) return msg("Write a section name first.");
   await saveSections([...db.sections, {id:"s"+Date.now(), name}], "Section added"); $("sec_name").value = "";
 };
-$("delSec").onclick = async () => {
-  const id = $("f_section").value;
-  if(db.sections.length < 2 || db.items.some(x => x.section === id)) return msg("Move or delete its items first. One section must remain.");
-  await saveSections(db.sections.filter(x => x.id !== id), "Section deleted");
-};
-
 /* SMS */
 let outbox = [];
 const DEFAULT_SMS = "RTS HSC MODEL TEST 2027\n\nDear #Student Name#,\nExam-01 Result (Topic:Phy 2nd C-1,2,3)\nYour Marks: CQ:#CQ#, MCQ:#MCQ#,\nTotal: #Total#/ 45.\nHighest :#Highest#\nThanks";
@@ -556,6 +547,45 @@ $("k_save").onclick = async () => {
 $("bfilter").addEventListener("change", () => { $("k_grid").innerHTML = ""; $("k_save").hidden = true; });
 
 $("backup").onclick = () => download("rts-backup-"+new Date().toISOString().slice(0,10)+".json", JSON.stringify(db));
+
+/* items and sections: confirm, delete, undo */
+function renderItems(){
+  $("itemList").innerHTML = db.sections.map(sec => `<div class="stu"><div class="row" style="justify-content:space-between"><b>📁 ${esc(sec.name)}</b><button class="alt" data-delsec="${esc(sec.id)}">Delete section</button></div>
+    ${db.items.filter(x => x.section === sec.id).map(x => `<div class="row" style="justify-content:space-between;margin:6px 0 0 16px"><span>${esc(x.title)} <small>${esc(x.batch)}</small></span><span><button class="alt" data-edit="${x.id}">Edit</button> <button class="alt" data-del="${x.id}">Delete</button></span></div>`).join("") || "<small>কোনো item নেই</small>"}</div>`).join("");
+}
+let undo = null;
+function offerUndo(text,action){ undo = action; $("undoText").textContent = text; $("undoBar").hidden = false; }
+const restoreItems = async list => {
+  if(list.length) await run(sb.from("items").insert([...list].reverse().map(({id,...row}) => row)));
+};
+$("itemList").onclick = async e => {
+  const b = e.target.closest("button"); if(!b) return;
+  const {edit, del, delsec} = b.dataset;
+  if(edit){ fill(edit); return $("f_title").scrollIntoView({behavior:"smooth", block:"center"}); }
+  if(del){
+    const item = db.items.find(x => String(x.id) === del);
+    if(!confirm(`"${item.title}" মুছে ফেলবেন?`)) return;
+    await run(sb.from("items").delete().eq("id",item.id));
+    offerUndo(`"${item.title}" মোছা হয়েছে`, () => restoreItems([item]));
+  }else{
+    const at = db.sections.findIndex(x => x.id === delsec), sec = db.sections[at], inside = db.items.filter(x => x.section === delsec);
+    if(db.sections.length < 2) return msg("অন্তত একটা section থাকতে হবে।");
+    if(!confirm(`"${sec.name}" section আর এর ${inside.length}টা item মুছে ফেলবেন?`)) return;
+    if(inside.length) await run(sb.from("items").delete().in("id", inside.map(x => x.id)));
+    offerUndo(`"${sec.name}" মোছা হয়েছে`, async () => {
+      const list = db.sections.filter(x => x.id !== sec.id); list.splice(at,0,sec);
+      await run(sb.from("settings").upsert({id:1,sections:list}));
+      await restoreItems(inside);
+    });
+    await run(sb.from("settings").upsert({id:1,sections:db.sections.filter(x => x.id !== delsec)}));
+  }
+  await refresh("Deleted"); fill();
+};
+$("undoBtn").onclick = async () => {
+  const action = undo; if(!action) return;
+  undo = null; $("undoBar").hidden = true;
+  await action(); await refresh("ফিরিয়ে আনা হয়েছে"); fill();
+};
 
 (async () => {
   if(!window.supabase || !SUPABASE_URL.startsWith("https://")) return document.body.prepend("Setup needed: add your Supabase URL and key in index.html.");
