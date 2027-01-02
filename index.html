@@ -52,6 +52,7 @@ article{box-shadow:0 18px 36px #0006;transform-origin:50% 0}
 .exam{border:1px solid var(--line);border-top:6px solid var(--pen);border-radius:12px;padding:14px;margin:14px 0}
 .tiles{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.tiles div{flex:1;min-width:76px;background:var(--paper);border-radius:8px;padding:8px;text-align:center}.tiles b{display:block;font-size:22px}
 .undo{position:fixed;left:12px;right:12px;bottom:12px;z-index:20;max-width:520px;margin:auto;padding:12px;border-radius:10px;background:#fff6c9;color:var(--ink);box-shadow:0 8px 24px #0006;display:flex;gap:12px;justify-content:space-between;align-items:center}
+.savebar{position:sticky;bottom:0;background:#fff;padding:10px 0;z-index:5}.savebar button{flex:1}#toast{top:12px;bottom:auto}
 </style>
 </head>
 <body>
@@ -84,7 +85,7 @@ article{box-shadow:0 18px 36px #0006;transform-origin:50% 0}
 </section>
 
 <section id="admin" class="gate wide" hidden>
-  <h2>Admin / অ্যাডমিন</h2>
+  <h2>Admin / অ্যাডমিন <small>v9</small></h2>
   <p id="count" class="notice"></p>
   <label>Batch / Programme filter<select id="bfilter"></select></label><datalist id="batches"></datalist>
   <div class="row nav"><button data-p="students">স্টুডেন্ট</button><button class="alt" data-p="results">রেজাল্ট</button><button class="alt" data-p="exams">পরীক্ষা</button><button class="alt" data-p="sms">SMS</button><button class="alt" data-p="pub">পাবলিশ</button></div>
@@ -124,13 +125,11 @@ article{box-shadow:0 18px 36px #0006;transform-origin:50% 0}
   <label>Batch (empty = all students)<input id="f_batch" list="batches"></label>
   <label>Title<input id="f_title"></label><label>Subject<input id="f_subject"></label>
   <label>Date<input id="f_date" type="date"></label><label>Notice<textarea id="f_notice" rows="6"></textarea></label>
-  <label>Solve Sheet link<input id="f_solve" type="url"></label>
-  <label>Result Update link (seen by ALL students)<input id="f_result" type="url"></label>
-  <label>Suggestion / Solve Class link<input id="f_suggestion" type="url"></label>
-  <label>Solve Sheet button-এর নাম<input id="l_solve" placeholder="Solve Sheet"></label><label>Result button-এর নাম<input id="l_result" placeholder="Result"></label><label>Suggestion & Class button-এর নাম<input id="l_suggestion" placeholder="Suggestion & Class"></label>
-  <h3>Extra box</h3><div id="boxes"></div><button type="button" class="alt" id="addBox">+ নতুন box যোগ করুন</button>
-  <p>এই item-এ কী কী থাকবে:</p><div class="row"><label class="chk"><input type="checkbox" data-part="notice">Notice</label><label class="chk"><input type="checkbox" data-part="solve">Solve sheet</label><label class="chk"><input type="checkbox" data-part="result">Result link</label><label class="chk"><input type="checkbox" data-part="suggestion">Suggestion/Class</label><label class="chk"><input type="checkbox" data-part="marks">Marks</label></div>
-  <div class="row"><button id="save">Save item</button></div>
+  <h3>Button ও লেখা</h3>
+  <p><small>যেটা লাগবে চাপুন, তারপর link বা লেখা দিন। Link দিলে button, লেখা দিলে box হবে।</small></p>
+  <div class="row" id="adders"><button type="button" class="alt" data-add="Solve Sheet">+ Solve Sheet</button><button type="button" class="alt" data-add="Result">+ Result</button><button type="button" class="alt" data-add="Solve Class">+ Solve Class</button><button type="button" class="alt" data-add="Suggestion">+ Suggestion</button><button type="button" class="alt" data-add="Question">+ Question</button><button type="button" class="alt" data-add="">+ নিজের button</button></div><div id="boxes"></div>
+  <label class="chk"><input type="checkbox" id="f_marks">এই পরীক্ষার marks entry হবে</label>
+  <div class="row savebar"><button id="save">Save / সেভ করুন</button></div>
   </div>
 
   <div data-panel="sms" hidden>
@@ -152,6 +151,7 @@ article{box-shadow:0 18px 36px #0006;transform-origin:50% 0}
   </div>
 </section>
 <div id="card"></div>
+<div id="toast" class="undo" role="status" hidden></div>
 <div id="undoBar" class="undo" hidden><span id="undoText"></span> <button id="undoBtn">Undo</button></div>
 <footer><p>Developed by Abid Jafar (CSE)</p></footer>
 
@@ -162,7 +162,12 @@ const SUPABASE_URL = "https://jpcmfckfwvinnoeznrlj.supabase.co";
 const SUPABASE_KEY = "sb_publishable_068TlwCjrcgUKEKf7uALyQ_se3ZVrEE"; // never the secret / service_role key
 const DEFAULT_SECTIONS = [{id:"mt",name:"HSC Model Test 2027"},{id:"pr",name:"Practical Section"}];
 const ALL_PARTS = "notice,solve,result,suggestion,marks";
-const FIELDS = ["section","batch","title","subject","date","notice","solve","result","suggestion"];
+const FIELDS = ["section","batch","title","subject","date","notice"];
+// buttons and boxes of an item; older items are converted on the fly
+const blocksOf = x => x.extra?.v === 2 ? x.extra.blocks : [
+  ...[["solve","Solve Sheet"],["result","Result"],["suggestion","Suggestion & Class"]].filter(([k]) => x[k] && (x.parts ?? ALL_PARTS).includes(k)).map(([k,l]) => ({label:x.extra?.labels?.[k] || l, value:x[k]})),
+  ...(x.extra?.boxes || [])];
+const asUrl = v => /^https?:\/\/\S+$/i.test(v) ? v : /^(www\.|drive\.|docs\.|youtu\.be|youtube\.|forms\.|fb\.|facebook\.)\S+$/i.test(v) ? "https://"+v : "";
 const $ = id => document.getElementById(id);
 const get = (s,k) => {try{return window[s].getItem(k)}catch(e){return null}};
 const put = (s,k,v) => {try{v===null ? window[s].removeItem(k) : window[s].setItem(k,v); return true}catch(e){return false}};
@@ -201,8 +206,8 @@ function render(){
   const items = view.items.filter(x => x.section === tab && [x.title,x.subject,x.notice].join(" ").toLowerCase().includes(q));
   $("list").innerHTML = items.map(x => `<article><h3>${esc(x.title)}</h3><div>${esc(x.subject)} <small>${esc(x.date)}</small></div>
     ${x.notice && (x.parts ?? ALL_PARTS).includes("notice") ? `<p class="notice">${esc(x.notice)}</p>` : ""}
-    <div class="row">${[["solve","Solve Sheet"],["result","Result"],["suggestion","Suggestion & Class"]].filter(([k]) => (x.parts ?? ALL_PARTS).includes(k)).map(([k,l]) => link(x[k], esc(x.extra?.labels?.[k] || l))).join("")}</div>
-    ${(x.extra?.boxes || []).map(b => /^https?:\/\/\S+$/i.test(b.value) ? `<p>${link(b.value, esc(b.label || "Open"))}</p>` : `<p class="notice">${b.label ? `<b>${esc(b.label)}:</b> ` : ""}${esc(b.value)}</p>`).join("")}</article>`).join("") || "<p>Nothing found.</p>";
+    <div class="row">${blocksOf(x).filter(b => asUrl(b.value) || !b.value).map(b => link(asUrl(b.value), esc(b.label || "Open"))).join("")}</div>
+    ${blocksOf(x).filter(b => b.value && !asUrl(b.value)).map(b => `<p class="notice">${b.label ? `<b>${esc(b.label)}:</b> ` : ""}${esc(b.value)}</p>`).join("")}</article>`).join("") || "<p>Nothing found.</p>";
   tilt();
 }
 function printCard(student, phone){
@@ -243,7 +248,12 @@ async function login(){
 
 /* admin: open index.html#admin */
 const newPin = () => Array.from(crypto.getRandomValues(new Uint32Array(8)), n => "ABCDEF0123456789"[n%16]).join("");
-const msg = t => $("msg").textContent = t;
+let toastTimer;
+const msg = t => {
+  if(/'extra' column|column.*extra/i.test(t)) t = "Save হয়নি। Supabase SQL Editor-এ upgrade3.sql একবার Run করুন।";
+  $("msg").textContent = $("toast").textContent = t; $("toast").hidden = false;
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => $("toast").hidden = true, 7000);
+};
 async function run(query){
   const {data,error} = await query;
   if(error){ msg("Failed: "+error.message); throw error; }
@@ -277,18 +287,18 @@ function renderStudents(){
 }
 function addBox(box={}){
   const d = document.createElement("div"); d.className = "stu box";
-  d.innerHTML = `<label>Box-এর নাম<input class="bl" placeholder="যেমন: Question Paper" value="${esc(box.label)}"></label><label>লেখা অথবা link<textarea class="bv" rows="2">${esc(box.value)}</textarea></label><button type="button" class="alt">Box সরান</button>`;
+  d.innerHTML = `<input class="bl" placeholder="Button-এর নাম" aria-label="Button name" value="${esc(box.label)}"><input class="bv" placeholder="Link paste করুন বা লেখা দিন" aria-label="Link or text" value="${esc(box.value)}"><button type="button" class="alt">সরান</button>`;
   d.querySelector("button").onclick = () => d.remove();
   $("boxes").append(d);
+  return d;
 }
 function fill(id){
   $("pick").innerHTML = '<option value="">+ New item</option>' + db.items.map(x => `<option value="${x.id}">[${esc(db.sections.find(y => y.id === x.section)?.name || x.section)}] ${x.batch ? esc(x.batch)+" ·" : ""} ${esc(x.title)}</option>`).join("");
   $("pick").value = id || "";
   const item = db.items.find(x => String(x.id) === String(id)) || {section:db.sections[0].id};
   FIELDS.forEach(f => $("f_"+f).value = item[f] || "");
-  ["solve","result","suggestion"].forEach(k => $("l_"+k).value = item.extra?.labels?.[k] || "");
-  $("boxes").innerHTML = ""; (item.extra?.boxes || []).forEach(addBox);
-  document.querySelectorAll("[data-part]").forEach(c => c.checked = (item.parts ?? ALL_PARTS).includes(c.dataset.part));
+  $("f_marks").checked = (item.parts ?? ALL_PARTS).includes("marks");
+  $("boxes").innerHTML = ""; blocksOf(item).forEach(addBox);
 }
 async function openAdmin(){
   if(!await run(sb.rpc("is_admin"))) return $("aerr").textContent = "This account is not an admin.";
@@ -389,11 +399,8 @@ $("save").onclick = async () => {
   if(!$("f_title").value.trim()) return msg("Add a title first.");
   const id = $("pick").value, item = {};
   FIELDS.forEach(f => item[f] = $("f_"+f).value.trim());
-  item.extra = {
-    labels:Object.fromEntries(["solve","result","suggestion"].map(k => [k,$("l_"+k).value.trim()])),
-    boxes:[...document.querySelectorAll(".box")].map(d => ({label:d.querySelector(".bl").value.trim(), value:d.querySelector(".bv").value.trim()})).filter(x => x.value)
-  };
-  item.parts = [...document.querySelectorAll("[data-part]:checked")].map(c => c.dataset.part).join(",");
+  item.parts = $("f_marks").checked ? "notice,marks" : "notice";
+  item.extra = {v:2, blocks:[...document.querySelectorAll(".box")].map(d => ({label:d.querySelector(".bl").value.trim(), value:d.querySelector(".bv").value.trim()})).filter(x => x.label || x.value)};
   const row = await run((id ? sb.from("items").update(item).eq("id",id) : sb.from("items").insert(item)).select().single());
   await refresh("Saved. Students see it now."); fill(row.id);
 };
@@ -602,7 +609,11 @@ $("undoBtn").onclick = async () => {
   await action(); await refresh("ফিরিয়ে আনা হয়েছে"); fill();
 };
 
-$("addBox").onclick = () => addBox();
+
+$("adders").onclick = e => {
+  const b = e.target.closest("button"); if(!b) return;
+  const d = addBox({label:b.dataset.add}); d.querySelector(b.dataset.add ? ".bv" : ".bl").focus();
+};
 
 (async () => {
   if(!window.supabase || !SUPABASE_URL.startsWith("https://")) return document.body.prepend("Setup needed: add your Supabase URL and key in index.html.");
