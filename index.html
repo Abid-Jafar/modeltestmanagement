@@ -48,6 +48,9 @@ article{box-shadow:0 18px 36px #0006;transform-origin:50% 0}
   #card .logo{margin:auto}#card table{margin-bottom:14px;break-inside:avoid}#card td{border:1px solid #555}
   #card .sign{display:flex;justify-content:space-between;margin-top:48px}@page{size:A4;margin:10mm}
 }
+.chk{display:inline-flex;gap:4px;align-items:center}.chk input,.marks input{width:auto;margin:0}.marks input{width:72px}
+.exam{border:1px solid var(--line);border-top:6px solid var(--pen);border-radius:12px;padding:14px;margin:14px 0}
+.tiles{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.tiles div{flex:1;min-width:76px;background:var(--paper);border-radius:8px;padding:8px;text-align:center}.tiles b{display:block;font-size:22px}
 </style>
 </head>
 <body>
@@ -67,10 +70,7 @@ article{box-shadow:0 18px 36px #0006;transform-origin:50% 0}
     <div class="row"><div><img class="logo" alt="Logo" hidden><h1>RTS</h1><small>Road To Success</small></div><button class="alt" id="logout">Log out / বের হন</button></div>
     <div class="scene" aria-hidden="true"><div class="stack" id="stack"><b style="--i:0"></b><b style="--i:1"></b><b style="--i:2">RTS</b></div></div>
     <article id="mine"></article>
-    <div class="row tabs" role="tablist">
-      <button role="tab" data-s="mt">HSC Model Test 2027<br>মডেল টেস্ট</button>
-      <button role="tab" data-s="pr">Practical Section<br>ব্যবহারিক</button>
-    </div>
+    <div class="row tabs" role="tablist" id="tabs"></div>
     <input id="q" type="search" placeholder="Search / খুঁজুন" aria-label="Search">
   </header>
   <main id="list"></main>
@@ -85,21 +85,29 @@ article{box-shadow:0 18px 36px #0006;transform-origin:50% 0}
 <section id="admin" class="gate wide" hidden>
   <h2>Admin / অ্যাডমিন</h2>
   <p id="count" class="notice"></p>
-  <div class="row nav"><button data-p="students">স্টুডেন্ট</button><button class="alt" data-p="results">রেজাল্ট</button><button class="alt" data-p="exams">পরীক্ষা</button><button class="alt" data-p="pub">পাবলিশ</button></div>
+  <label>Batch / Programme filter<select id="bfilter"></select></label><datalist id="batches"></datalist>
+  <div class="row nav"><button data-p="students">স্টুডেন্ট</button><button class="alt" data-p="results">রেজাল্ট</button><button class="alt" data-p="exams">পরীক্ষা</button><button class="alt" data-p="sms">SMS</button><button class="alt" data-p="pub">পাবলিশ</button></div>
   <p id="msg" role="status"></p>
 
   <div data-panel="students">
     <h3>Student access / অ্যাক্সেস দিন</h3>
     <input id="s_name" placeholder="নাম" aria-label="Student name">
     <input id="s_phone" type="tel" placeholder="017XXXXXXXX" aria-label="Student phone">
+    <input id="s_batch" list="batches" placeholder="Batch, e.g. HSC27 Science A" aria-label="Batch">
     <button id="addStudent">অ্যাক্সেস দিন</button>
-    <label>অনেকজন একসাথে (CSV: phone, name)<input id="csv" type="file" accept=".csv"></label>
+    <label>অনেকজন একসাথে (CSV: phone, name, batch)<input id="csv" type="file" accept=".csv"></label>
     <input id="s_q" type="search" placeholder="স্টুডেন্ট খুঁজুন" aria-label="Search students">
     <div id="students"></div>
     <button class="alt" id="pins">Download PIN list</button>
   </div>
 
   <div data-panel="results" hidden>
+    <h3>Marks entry / নম্বর দিন</h3>
+    <label>Exam<input id="k_exam" list="examNames" placeholder="Exam নাম বেছে নিন বা লিখুন"></label><datalist id="examNames"></datalist>
+    <button id="k_load">Load students</button>
+    <div id="k_grid" style="overflow-x:auto"></div>
+    <button id="k_save" hidden>Save marks</button>
+    <hr>
     <h3>Upload result / রেজাল্ট আপলোড</h3>
     <label>পরীক্ষার নাম<input id="r_exam" placeholder="Model Test 01"></label>
     <label>CSV (phone, এরপর বিষয়ভিত্তিক নম্বর)<input id="r_csv" type="file" accept=".csv"></label>
@@ -109,18 +117,30 @@ article{box-shadow:0 18px 36px #0006;transform-origin:50% 0}
   </div>
 
   <div data-panel="exams" hidden><label>Item<select id="pick"></select></label>
-  <label>Section<select id="f_section"><option value="mt">HSC Model Test 2027</option><option value="pr">Practical Section</option></select></label>
+  <label>New section name<input id="sec_name"></label><div class="row"><button class="alt" id="addSec">Add section</button><button class="alt" id="delSec">Delete selected section</button></div>
+  <label>Section<select id="f_section"></select></label>
+  <label>Batch (empty = all students)<input id="f_batch" list="batches"></label>
   <label>Title<input id="f_title"></label><label>Subject<input id="f_subject"></label>
   <label>Date<input id="f_date" type="date"></label><label>Notice<textarea id="f_notice"></textarea></label>
   <label>Solve Sheet link<input id="f_solve" type="url"></label>
   <label>Result Update link (seen by ALL students)<input id="f_result" type="url"></label>
   <label>Suggestion / Solve Class link<input id="f_suggestion" type="url"></label>
+  <p>এই item-এ কী কী থাকবে:</p><div class="row"><label class="chk"><input type="checkbox" data-part="notice">Notice</label><label class="chk"><input type="checkbox" data-part="solve">Solve sheet</label><label class="chk"><input type="checkbox" data-part="result">Result link</label><label class="chk"><input type="checkbox" data-part="suggestion">Suggestion/Class</label><label class="chk"><input type="checkbox" data-part="marks">Marks</label></div>
   <div class="row"><button id="save">Save item</button><button class="alt" id="del">Delete item</button></div>
+  </div>
+
+  <div data-panel="sms" hidden>
+    <label>Exam<select id="m_exam"></select></label>
+    <label>Message<textarea id="m_text" rows="8"></textarea></label>
+    <p><small>#Student Name#, #Total#, #Rank#, #Highest#, and any result column such as #CQ# or #MCQ#.</small></p>
+    <div class="row"><button id="m_preview">Preview</button><button id="m_send" disabled>Send SMS</button><button class="alt" id="m_csv">Download CSV</button></div>
+    <p id="m_status" class="notice" hidden></p><div id="m_list"></div>
   </div>
 
   <div data-panel="pub" hidden>
     <label>Logo / লোগো<input id="logoFile" type="file" accept="image/*"></label>
     <p><small>সব পরিবর্তন সাথে সাথে সেভ হয়।</small></p>
+    <button class="alt" id="backup">Download backup (private)</button>
     <button class="alt" id="signout">Sign out</button>
   </div>
 </section>
@@ -132,7 +152,9 @@ article{box-shadow:0 18px 36px #0006;transform-origin:50% 0}
 // ▼▼ Paste your two values from Supabase (Project Settings > API) ▼▼
 const SUPABASE_URL = "https://jpcmfckfwvinnoeznrlj.supabase.co";
 const SUPABASE_KEY = "sb_publishable_068TlwCjrcgUKEKf7uALyQ_se3ZVrEE"; // never the secret / service_role key
-const FIELDS = ["section","title","subject","date","notice","solve","result","suggestion"];
+const DEFAULT_SECTIONS = [{id:"mt",name:"HSC Model Test 2027"},{id:"pr",name:"Practical Section"}];
+const ALL_PARTS = "notice,solve,result,suggestion,marks";
+const FIELDS = ["section","batch","title","subject","date","notice","solve","result","suggestion"];
 const $ = id => document.getElementById(id);
 const get = (s,k) => {try{return window[s].getItem(k)}catch(e){return null}};
 const put = (s,k,v) => {try{v===null ? window[s].removeItem(k) : window[s].setItem(k,v); return true}catch(e){return false}};
@@ -150,15 +172,28 @@ function link(url,label){
 }
 function render(){
   const q = $("q").value.trim().toLowerCase();
-  document.querySelectorAll("[role=tab]").forEach(b => b.setAttribute("aria-selected", b.dataset.s === tab));
-  const rows = Object.entries(view.results);
+  const secs = view.sections || DEFAULT_SECTIONS;
+  if(!secs.some(x => x.id === tab)) tab = secs[0].id;
+  $("tabs").innerHTML = secs.map(x => `<button role="tab" data-s="${esc(x.id)}" aria-selected="${x.id === tab}">${esc(x.name)}</button>`).join("");
+  const exams = {};
+  Object.entries(view.results).forEach(([k,v]) => {
+    const n = k.indexOf(" · "), name = n < 0 ? "Result" : k.slice(0,n);
+    (exams[name] ||= []).push([n < 0 ? k : k.slice(n+3), v]);
+  });
+  const boards = Object.fromEntries((view.boards || []).map(b => [b.exam, b]));
+  const names = [...new Set([...Object.keys(exams), ...Object.keys(boards)])];
+  const tile = (k,v) => `<div><small>${esc(k)}</small><b>${esc(v)}</b></div>`;
   $("mine").innerHTML = `<h3>My Result / আমার ফলাফল</h3><p>${esc(view.name)}</p>` +
-    (rows.length ? `<button onclick="printCard(view, norm($('phone').value))">Print Report Card / রিপোর্ট কার্ড</button>` : "") +
-    (rows.length ? `<table>${rows.map(([k,v]) => `<tr><td>${esc(k)}</td><td><b>${esc(v)}</b></td></tr>`).join("")}</table>` : "<p>Not published yet. এখনো প্রকাশিত হয়নি।</p>");
+    (Object.keys(exams).length ? `<button onclick="printCard(view, norm($('phone').value))">Print Report Card / রিপোর্ট কার্ড</button>` : "") +
+    (names.map(name => { const b = boards[name], mine = exams[name];
+      return `<section class="exam"><h3>${esc(name)}</h3>
+        <div class="tiles">${mine ? mine.map(([k,v]) => tile(k,v)).join("") + (b?.rank ? tile("Rank",b.rank) : "") : "<p>তোমার নম্বর নেই।</p>"}${b ? tile("Highest",b.highest) : ""}</div>
+        ${b?.top ? `<b>Top 3</b><table>${b.top.map(t => `<tr><td>${["🥇","🥈","🥉"][t.pos-1] || esc(t.pos)}</td><td>${esc(t.name)}</td><td>${esc(t.total)}</td></tr>`).join("")}</table>` : ""}</section>`;
+    }).join("") || "<p>Not published yet. এখনো প্রকাশিত হয়নি।</p>");
   const items = view.items.filter(x => x.section === tab && [x.title,x.subject,x.notice].join(" ").toLowerCase().includes(q));
   $("list").innerHTML = items.map(x => `<article><h3>${esc(x.title)}</h3><div>${esc(x.subject)} <small>${esc(x.date)}</small></div>
-    ${x.notice ? `<p class="notice">${esc(x.notice)}</p>` : ""}
-    <div class="row">${link(x.solve,"Solve Sheet")}${link(x.result,"Result")}${link(x.suggestion,"Suggestion & Class")}</div></article>`).join("") || "<p>Nothing found.</p>";
+    ${x.notice && (x.parts ?? ALL_PARTS).includes("notice") ? `<p class="notice">${esc(x.notice)}</p>` : ""}
+    <div class="row">${[["solve","Solve Sheet"],["result","Result"],["suggestion","Suggestion & Class"]].filter(([k]) => (x.parts ?? ALL_PARTS).includes(k)).map(([k,l]) => link(x[k],l)).join("")}</div></article>`).join("") || "<p>Nothing found.</p>";
   tilt();
 }
 function printCard(student, phone){
@@ -167,6 +202,7 @@ function printCard(student, phone){
     const i = k.indexOf(" · ");
     (exams[i < 0 ? "Result" : k.slice(0,i)] ||= []).push([i < 0 ? k : k.slice(i+3), v]);
   });
+  (student.boards || []).forEach(b => { if(b.rank && exams[b.exam]) exams[b.exam].push(["Rank", b.rank], ["Highest", b.highest]); });
   const logo = safeLogo(document.querySelector(".logo").getAttribute("src"));
   $("card").innerHTML = `<header>${logo ? `<img class="logo" src="${logo}" alt="">` : ""}<h2>RTS · Road To Success</h2><h3>Report Card</h3></header>
     <p><b>Name:</b> ${esc(student.name)}<br><b>Phone:</b> ${esc(phone)}<br><b>Printed:</b> ${new Date().toLocaleDateString("en-GB")}</p>
@@ -211,24 +247,31 @@ async function refresh(text){
     students.push(...page); if(page.length < 1000) break;
   }
   const items = await run(sb.from("items").select("*").order("id",{ascending:false}));
-  db = {students, items, logo:await run(sb.rpc("get_logo"))};
-  showLogo(db.logo); renderStudents(); msg(text);
+  const set = await run(sb.from("settings").select("sections").eq("id",1).maybeSingle());
+  db = {students, items, logo:await run(sb.rpc("get_logo")), sections:set?.sections || DEFAULT_SECTIONS};
+  const batches = [...new Set(students.map(x => x.batch).filter(Boolean))].sort(), keep = $("bfilter").value;
+  $("batches").innerHTML = batches.map(b => `<option value="${esc(b)}">`).join("");
+  $("bfilter").innerHTML = '<option value="">All batches</option>' + batches.map(b => `<option>${esc(b)}</option>`).join("");
+  $("bfilter").value = batches.includes(keep) ? keep : "";
+  $("f_section").innerHTML = db.sections.map(x => `<option value="${esc(x.id)}">${esc(x.name)}</option>`).join("");
+  showLogo(db.logo); renderStudents(); fillExams(); msg(text);
 }
 const examsOf = () => [...new Set(db.students.flatMap(s => Object.keys(s.results).filter(k => k.includes(" · ")).map(k => k.split(" · ")[0])))];
 function renderStudents(){
   const q = $("s_q").value.trim().toLowerCase(), on = db.students.filter(s => s.active).length;
   $("count").textContent = `অ্যাক্সেস চালু: ${on} · বন্ধ: ${db.students.length-on} · আইটেম: ${db.items.length}`;
-  const found = db.students.filter(s => (s.name+" "+s.phone).toLowerCase().includes(q));
-  $("students").innerHTML = found.slice(0,50).map(s => `<div class="stu"><b>${esc(s.name)}</b> ${esc(s.phone)}<br>PIN: <code>${esc(s.pin)}</code> ${s.active?"":"(অ্যাক্সেস বন্ধ)"}
-    <div class="row" data-phone="${esc(s.phone)}"><button class="alt" data-act="toggle">${s.active?"বন্ধ করুন":"চালু করুন"}</button><button class="alt" data-act="pin">নতুন PIN</button><button class="alt" data-act="del">মুছুন</button><button class="alt" data-act="card">রিপোর্ট কার্ড</button></div></div>`).join("")
+  const found = inBatch().filter(s => (s.name+" "+s.phone).toLowerCase().includes(q));
+  $("students").innerHTML = found.slice(0,50).map(s => `<div class="stu"><b>${esc(s.name)}</b> ${esc(s.phone)} <small>${esc(s.batch)}</small><br>PIN: <code>${esc(s.pin)}</code> ${s.active?"":"(অ্যাক্সেস বন্ধ)"}
+    <div class="row" data-phone="${esc(s.phone)}"><button class="alt" data-act="toggle">${s.active?"বন্ধ করুন":"চালু করুন"}</button><button class="alt" data-act="pin">নতুন PIN</button><button class="alt" data-act="del">মুছুন</button><button class="alt" data-act="card">রিপোর্ট কার্ড</button><button class="alt" data-act="edit">Edit</button><button class="alt" data-act="sms">PIN SMS</button></div></div>`).join("")
     + (found.length > 50 ? "<p>আরও আছে, খুঁজে বের করুন।</p>" : "");
   $("exams").innerHTML = examsOf().map(x => `<p>✓ ${esc(x)}</p>`).join("");
 }
 function fill(id){
-  $("pick").innerHTML = '<option value="">+ New item</option>' + db.items.map(x => `<option value="${x.id}">${x.section==="pr"?"[Practical]":"[MT]"} ${esc(x.title)}</option>`).join("");
+  $("pick").innerHTML = '<option value="">+ New item</option>' + db.items.map(x => `<option value="${x.id}">[${esc(db.sections.find(y => y.id === x.section)?.name || x.section)}] ${x.batch ? esc(x.batch)+" ·" : ""} ${esc(x.title)}</option>`).join("");
   $("pick").value = id || "";
-  const item = db.items.find(x => String(x.id) === String(id)) || {section:"mt"};
+  const item = db.items.find(x => String(x.id) === String(id)) || {section:db.sections[0].id};
   FIELDS.forEach(f => $("f_"+f).value = item[f] || "");
+  document.querySelectorAll("[data-part]").forEach(c => c.checked = (item.parts ?? ALL_PARTS).includes(c.dataset.part));
 }
 async function openAdmin(){
   if(!await run(sb.rpc("is_admin"))) return $("aerr").textContent = "This account is not an admin.";
@@ -257,7 +300,7 @@ const save = async (rows,text) => { await run(sb.from("students").upsert(rows,{o
 $("addStudent").onclick = async () => {
   const phone = norm($("s_phone").value), name = $("s_name").value.trim();
   if(!validPhone(phone) || !name) return msg("নাম আর সঠিক ফোন নম্বর দিন।");
-  await save([{phone,name}],"Student saved"); $("s_phone").value = $("s_name").value = ""; $("s_q").value = phone; renderStudents();
+  await save([{phone,name,batch:$("s_batch").value.trim() || batchOf(phone)}],"Student saved"); $("s_phone").value = $("s_name").value = ""; $("s_q").value = phone; renderStudents();
 };
 async function readCSV(e){
   const [header=[],...rows] = parseCSV(await fileText(e));
@@ -265,11 +308,11 @@ async function readCSV(e){
   return {header, rows, ph:low.indexOf("phone"), nm:low.indexOf("name")};
 }
 $("csv").onchange = async e => {
-  const {rows,ph,nm} = await readCSV(e);
+  const {header,rows,ph,nm} = await readCSV(e), bi = header.findIndex(h => h.toLowerCase() === "batch");
   if(ph < 0 || nm < 0) return msg("CSV needs phone and name columns.");
   const bad = rows.flatMap((r,i) => validPhone(norm(r[ph])) && r[nm] ? [] : [i+2]);
   if(bad.length) return msg("Nothing changed. Fix row(s): "+bad.join(", "));
-  const list = new Map(rows.map(r => [norm(r[ph]), {phone:norm(r[ph]), name:r[nm]}]));
+  const list = new Map(rows.map(r => [norm(r[ph]), {phone:norm(r[ph]), name:r[nm], ...(bi < 0 ? {} : {batch:r[bi] || batchOf(norm(r[ph]))})}]));
   await save([...list.values()], list.size+" students imported");
 };
 $("r_csv").onchange = async e => {
@@ -280,17 +323,40 @@ $("r_csv").onchange = async e => {
   const byPhone = new Map(db.students.map(s => [s.phone,s]));
   const bad = rows.flatMap((r,i) => byPhone.has(norm(r[ph])) ? [] : [i+2]);
   if(bad.length) return msg("Nothing changed. No matching student for row(s): "+bad.join(", "));
-  db.students.forEach(s => Object.keys(s.results).forEach(k => { if(k.startsWith(exam+" · ")) delete s.results[k]; }));
-  rows.forEach(r => header.forEach((h,i) => { if(i !== ph && i !== nm && h.toLowerCase() !== "pin" && r[i]) byPhone.get(norm(r[ph])).results[exam+" · "+h] = r[i]; }));
+  const touched = new Set(rows.map(r => byPhone.get(norm(r[ph])).batch));
+  db.students.filter(s => touched.has(s.batch)).forEach(s => Object.keys(s.results).forEach(k => { if(k.startsWith(exam+" · ")) delete s.results[k]; }));
+  rows.forEach(r => header.forEach((h,i) => { if(i !== ph && i !== nm && !["pin","batch"].includes(h.toLowerCase()) && r[i]) byPhone.get(norm(r[ph])).results[exam+" · "+h] = r[i]; }));
   await save(db.students.map(({phone,name,results}) => ({phone,name,results})), `${exam}: ${rows.length} results published`);
 };
 const csvCell = v => '"' + String(v).replace(/^[=+\-@]/,"'$&").replace(/"/g,'""') + '"';
-$("template").onclick = () => download("result-template.csv", "\uFEFFphone,name,Physics,Chemistry,Total\n" + db.students.filter(s => s.active).map(s => [s.phone,s.name].map(csvCell).join(",")+",,,").join("\n"));
+$("template").onclick = () => download("result-template.csv", "\uFEFFphone,name,Physics,Chemistry,Total\n" + inBatch().filter(s => s.active).map(s => [s.phone,s.name].map(csvCell).join(",")+",,,").join("\n"));
 $("students").onclick = async e => {
   const b = e.target.closest("button"); if(!b) return;
   const act = b.dataset.act, s = db.students.find(x => x.phone === b.parentNode.dataset.phone);
   if(act === "card") return Object.keys(s.results).length ? printCard(s, s.phone) : msg("এই স্টুডেন্টের কোনো রেজাল্ট নেই।");
+  if(act === "edit"){
+    const row = b.parentNode;
+    row.innerHTML = [["name","নাম",s.name],["phone","ফোন",s.phone],["batch","Batch",s.batch]].map(([k,l,v]) => `<label>${l}<input name="${k}" value="${esc(v)}" ${k === "batch" ? 'list="batches"' : ""}></label>`).join("") + '<button data-act="update">Save</button><button class="alt" data-act="cancel">Cancel</button>';
+    return;
+  }
+  if(act === "cancel") return renderStudents();
+  if(act === "update"){
+    const val = k => b.parentNode.querySelector(`[name=${k}]`).value.trim();
+    const phone = norm(val("phone")), name = val("name");
+    if(!validPhone(phone) || !name) return msg("নাম আর সঠিক ফোন নম্বর দিন।");
+    if(phone !== s.phone && db.students.some(x => x.phone === phone)) return msg("এই নম্বরে আরেকজন স্টুডেন্ট আছে।");
+    await run(sb.from("students").update({phone, name, batch:val("batch"), fails:0, locked_until:null}).eq("phone",s.phone));
+    return refresh("Student updated");
+  }
   if(act !== "toggle" && !b.dataset.sure){ b.dataset.sure = 1; b.textContent = "নিশ্চিত? আবার চাপুন"; return; }
+  if(act === "sms"){
+    b.disabled = true;
+    const message = `RTS login\n${location.origin}${location.pathname}\nPhone: ${s.phone}\nPIN: ${s.pin}\nDo not share your PIN.`;
+    const id = await run(sb.rpc("send_sms",{p_messages:[{to:"88"+s.phone, message}]}));
+    msg("Waiting for BulkSMSBD…");
+    await new Promise(done => setTimeout(done,6000));
+    return msg((await run(sb.rpc("sms_reply",{p_id:id}))) || "No reply yet. Check the BulkSMSBD report before sending again.");
+  }
   const t = sb.from("students");
   await run((act === "del" ? t.delete() : t.update(act === "toggle" ? {active:!s.active} : {pin:newPin(), fails:0, locked_until:null})).eq("phone",s.phone));
   await refresh("Updated");
@@ -300,12 +366,13 @@ document.querySelectorAll("[data-p]").forEach(b => b.onclick = () => {
   document.querySelectorAll("[data-p]").forEach(x => x.classList.toggle("alt", x !== b));
   document.querySelectorAll("[data-panel]").forEach(x => x.hidden = x.dataset.panel !== b.dataset.p);
 });
-$("pins").onclick = () => download("rts-pins.csv", "\uFEFFphone,name,pin\n" + db.students.filter(s => s.active).map(s => [s.phone,s.name,s.pin].map(csvCell).join(",")).join("\n"));
+$("pins").onclick = () => download("rts-pins.csv", "\uFEFFphone,name,pin\n" + inBatch().filter(s => s.active).map(s => [s.phone,s.name,s.pin].map(csvCell).join(",")).join("\n"));
 $("pick").onchange = () => fill($("pick").value);
 $("save").onclick = async () => {
   if(!$("f_title").value.trim()) return msg("Add a title first.");
   const id = $("pick").value, item = {};
   FIELDS.forEach(f => item[f] = $("f_"+f).value.trim());
+  item.parts = [...document.querySelectorAll("[data-part]:checked")].map(c => c.dataset.part).join(",");
   const row = await run((id ? sb.from("items").update(item).eq("id",id) : sb.from("items").insert(item)).select().single());
   await refresh("Saved. Students see it now."); fill(row.id);
 };
@@ -336,9 +403,123 @@ $("enter").onclick = login;
 $("phone").onkeydown = $("pin").onkeydown = e => { if(e.key === "Enter") login(); };
 $("logout").onclick = () => { put("sessionStorage","rts_pin",null); location.reload(); };
 $("q").oninput = render;
-document.querySelectorAll("[role=tab]").forEach(b => b.onclick = () => { tab = b.dataset.s; render(); });
+$("tabs").onclick = e => { const b = e.target.closest("button"); if(b){ tab = b.dataset.s; render(); } };
 addEventListener("scroll", () => { if(view) requestAnimationFrame(tilt); }, {passive:true});
 addEventListener("hashchange", () => location.reload());
+
+const inBatch = () => db.students.filter(s => !$("bfilter").value || s.batch === $("bfilter").value);
+const batchOf = phone => db.students.find(s => s.phone === phone)?.batch || "";
+const saveSections = async (sections,text) => { await run(sb.from("settings").upsert({id:1,sections})); await refresh(text); fill(); };
+$("addSec").onclick = async () => {
+  const name = $("sec_name").value.trim(); if(!name) return msg("Write a section name first.");
+  await saveSections([...db.sections, {id:"s"+Date.now(), name}], "Section added"); $("sec_name").value = "";
+};
+$("delSec").onclick = async () => {
+  const id = $("f_section").value;
+  if(db.sections.length < 2 || db.items.some(x => x.section === id)) return msg("Move or delete its items first. One section must remain.");
+  await saveSections(db.sections.filter(x => x.id !== id), "Section deleted");
+};
+
+/* SMS */
+let outbox = [];
+const DEFAULT_SMS = "RTS HSC MODEL TEST 2027\n\nDear #Student Name#,\nExam-01 Result (Topic:Phy 2nd C-1,2,3)\nYour Marks: CQ:#CQ#, MCQ:#MCQ#,\nTotal: #Total#/ 45.\nHighest :#Highest#\nThanks";
+function resetSms(){ outbox = []; $("m_send").disabled = true; $("m_list").innerHTML = ""; $("m_status").hidden = true; }
+function fillExams(){
+  const names = db.items.filter(x => (x.parts ?? ALL_PARTS).includes("marks")).map(x => x.title);
+  $("examNames").innerHTML = [...new Set([...names, ...examsOf()])].map(x => `<option value="${esc(x)}">`).join("");
+  $("k_grid").innerHTML = ""; $("k_save").hidden = true;
+  const keep = $("m_exam").value;
+  $("m_exam").innerHTML = examsOf().map(x => `<option>${esc(x)}</option>`).join("");
+  if(examsOf().includes(keep)) $("m_exam").value = keep;
+  resetSms();
+}
+const smsStatus = t => { $("m_status").hidden = false; $("m_status").textContent = t; };
+function build(){
+  const exam = $("m_exam").value, text = $("m_text").value, missing = [];
+  const marks = s => Object.fromEntries(Object.entries(s.results).filter(([k]) => k.startsWith(exam+" · ")).map(([k,v]) => [k.slice(exam.length+3).toLowerCase(), v]));
+  const list = [];
+  inBatch().filter(s => s.active && exam && Object.keys(marks(s)).length).forEach(s => {
+    const m = marks(s), peers = db.students.filter(x => x.active && x.batch === s.batch).map(x => parseFloat(marks(x).total)).filter(Number.isFinite);
+    const vars = {...m, rank:Number.isFinite(parseFloat(m.total)) ? 1 + peers.filter(t => t > parseFloat(m.total)).length : undefined, "student name":s.name, highest:peers.length ? Math.max(...peers) : undefined};
+    let ok = true;
+    const message = text.replace(/#([^#\n]+)#/g, (all,k) => { const v = vars[k.trim().toLowerCase()]; if(v === undefined){ ok = false; return all; } return v; });
+    ok ? list.push({to:"88"+s.phone, name:s.name, message}) : missing.push(s.name);
+  });
+  return {list, missing};
+}
+const parts = t => /[^\x0A\x0D\x20-\x7E]/.test(t) ? (t.length <= 70 ? 1 : Math.ceil(t.length/67)) : (t.length <= 160 ? 1 : Math.ceil(t.length/153));
+$("m_preview").onclick = () => {
+  resetSms(); put("localStorage","rts_sms",$("m_text").value);
+  const {list,missing} = build(); outbox = list; $("m_send").disabled = !list.length;
+  smsStatus(`${list.length} students, about ${list.reduce((n,x) => n+parts(x.message),0)} SMS parts.` + (missing.length ? ` Skipped (a mark is missing): ${missing.join(", ")}` : ""));
+  $("m_list").innerHTML = list.map(x => `<div class="stu"><b>${esc(x.to)}</b><div style="white-space:pre-wrap">${esc(x.message)}</div></div>`).join("");
+};
+$("m_send").onclick = async () => {
+  const b = $("m_send");
+  if(!b.dataset.sure){ b.dataset.sure = 1; b.textContent = `Confirm: send to ${outbox.length}`; return; }
+  delete b.dataset.sure; b.textContent = "Send SMS"; b.disabled = true;
+  const list = outbox; outbox = []; let sent = 0;
+  for(let i=0;i<list.length;i+=100){
+    const chunk = list.slice(i,i+100);
+    const {data,error} = await sb.rpc("send_sms",{p_messages:chunk.map(({to,message}) => ({to,message}))});
+    if(error) return smsStatus(`Stopped after ${sent}: ${error.message}`);
+    sent += chunk.length; smsStatus("Waiting for BulkSMSBD…");
+    await new Promise(done => setTimeout(done,6000));
+    const reply = (await sb.rpc("sms_reply",{p_id:data})).data;
+    smsStatus(`Batch of ${chunk.length}: ${reply || "no reply yet. Check the BulkSMSBD report before sending again."}`);
+    if(!reply || !/"response_code"\s*:\s*202/.test(reply)) return;
+  }
+  smsStatus(`Submitted ${sent} SMS to BulkSMSBD (code 202). Check delivery in their report.`);
+};
+$("m_csv").onclick = () => download("rts-sms.csv", "\uFEFFnumber,message\n" + build().list.map(x => [x.to,x.message].map(csvCell).join(",")).join("\n"));
+$("m_text").value = get("localStorage","rts_sms") || DEFAULT_SMS;
+$("m_text").oninput = $("m_exam").onchange = resetSms;
+$("bfilter").onchange = () => { renderStudents(); resetSms(); };
+
+/* marks grid: total, rank and highest are automatic, per batch */
+const digits = v => v.trim().replace(/[০-৯]/g, d => "০১২৩৪৫৬৭৮৯".indexOf(d));
+let gridExam = "";
+const gridRows = () => [...$("k_grid").querySelectorAll("tr[data-phone]")];
+function calc(){
+  const all = gridRows().map(tr => {
+    const [cq,mcq] = [...tr.querySelectorAll("input")].map(i => digits(i.value));
+    const empty = !cq && !mcq, total = empty ? null : Number(cq||0) + Number(mcq||0);
+    return {tr, cq, mcq, total, phone:tr.dataset.phone, batch:tr.dataset.batch};
+  });
+  all.forEach(x => {
+    const peers = all.filter(y => y.batch === x.batch && Number.isFinite(y.total)).map(y => y.total);
+    const ok = Number.isFinite(x.total);
+    x.tr.querySelector(".t").textContent = x.total === null ? "" : ok ? x.total : "ভুল";
+    x.tr.querySelector(".k").textContent = ok ? 1 + peers.filter(t => t > x.total).length : "";
+    x.tr.querySelector(".h").textContent = peers.length ? Math.max(...peers) : "";
+  });
+  return all;
+}
+$("k_load").onclick = () => {
+  gridExam = $("k_exam").value.trim().replace(/ · /g," - ");
+  if(!gridExam) return msg("আগে Exam-এর নাম দিন।");
+  const list = inBatch().filter(s => s.active);
+  $("k_grid").innerHTML = `<table class="marks"><tr><td>Name</td><td>CQ</td><td>MCQ</td><td>Total</td><td>Rank</td><td>Highest</td></tr>${list.map(s => `<tr data-phone="${esc(s.phone)}" data-batch="${esc(s.batch)}"><td>${esc(s.name)}</td>${["CQ","MCQ"].map(c => `<td><input inputmode="decimal" aria-label="${c}" value="${esc(s.results[gridExam+" · "+c])}"></td>`).join("")}<td class="t"></td><td class="k"></td><td class="h"></td></tr>`).join("")}</table>`;
+  $("k_save").hidden = !list.length; calc();
+};
+$("k_grid").oninput = calc;
+$("k_save").onclick = async () => {
+  const all = calc();
+  if(all.some(x => x.total !== null && !(x.total >= 0))) return msg("ভুল নম্বর ঠিক করুন।");
+  const rows = all.map(x => {
+    const s = db.students.find(y => y.phone === x.phone), results = {...s.results};
+    const old = results[gridExam+" · CQ"] !== undefined || results[gridExam+" · MCQ"] !== undefined;
+    if(x.total === null && !old) return null;
+    ["CQ","MCQ","Total"].forEach(c => delete results[gridExam+" · "+c]);
+    if(x.total !== null) Object.assign(results, {[gridExam+" · CQ"]:x.cq||"0", [gridExam+" · MCQ"]:x.mcq||"0", [gridExam+" · Total"]:String(x.total)});
+    return {phone:s.phone, name:s.name, results};
+  }).filter(Boolean);
+  if(!rows.length) return msg("কোনো নম্বর দেওয়া হয়নি।");
+  await save(rows, `${gridExam}: marks saved`);
+};
+$("bfilter").addEventListener("change", () => { $("k_grid").innerHTML = ""; $("k_save").hidden = true; });
+
+$("backup").onclick = () => download("rts-backup-"+new Date().toISOString().slice(0,10)+".json", JSON.stringify(db));
 
 (async () => {
   if(!window.supabase || !SUPABASE_URL.startsWith("https://")) return document.body.prepend("Setup needed: add your Supabase URL and key in index.html.");
