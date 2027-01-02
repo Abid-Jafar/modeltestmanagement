@@ -123,10 +123,12 @@ article{box-shadow:0 18px 36px #0006;transform-origin:50% 0}
   <label>Section<select id="f_section"></select></label>
   <label>Batch (empty = all students)<input id="f_batch" list="batches"></label>
   <label>Title<input id="f_title"></label><label>Subject<input id="f_subject"></label>
-  <label>Date<input id="f_date" type="date"></label><label>Notice<textarea id="f_notice"></textarea></label>
+  <label>Date<input id="f_date" type="date"></label><label>Notice<textarea id="f_notice" rows="6"></textarea></label>
   <label>Solve Sheet link<input id="f_solve" type="url"></label>
   <label>Result Update link (seen by ALL students)<input id="f_result" type="url"></label>
   <label>Suggestion / Solve Class link<input id="f_suggestion" type="url"></label>
+  <label>Solve Sheet button-এর নাম<input id="l_solve" placeholder="Solve Sheet"></label><label>Result button-এর নাম<input id="l_result" placeholder="Result"></label><label>Suggestion & Class button-এর নাম<input id="l_suggestion" placeholder="Suggestion & Class"></label>
+  <h3>Extra box</h3><div id="boxes"></div><button type="button" class="alt" id="addBox">+ নতুন box যোগ করুন</button>
   <p>এই item-এ কী কী থাকবে:</p><div class="row"><label class="chk"><input type="checkbox" data-part="notice">Notice</label><label class="chk"><input type="checkbox" data-part="solve">Solve sheet</label><label class="chk"><input type="checkbox" data-part="result">Result link</label><label class="chk"><input type="checkbox" data-part="suggestion">Suggestion/Class</label><label class="chk"><input type="checkbox" data-part="marks">Marks</label></div>
   <div class="row"><button id="save">Save item</button></div>
   </div>
@@ -199,7 +201,8 @@ function render(){
   const items = view.items.filter(x => x.section === tab && [x.title,x.subject,x.notice].join(" ").toLowerCase().includes(q));
   $("list").innerHTML = items.map(x => `<article><h3>${esc(x.title)}</h3><div>${esc(x.subject)} <small>${esc(x.date)}</small></div>
     ${x.notice && (x.parts ?? ALL_PARTS).includes("notice") ? `<p class="notice">${esc(x.notice)}</p>` : ""}
-    <div class="row">${[["solve","Solve Sheet"],["result","Result"],["suggestion","Suggestion & Class"]].filter(([k]) => (x.parts ?? ALL_PARTS).includes(k)).map(([k,l]) => link(x[k],l)).join("")}</div></article>`).join("") || "<p>Nothing found.</p>";
+    <div class="row">${[["solve","Solve Sheet"],["result","Result"],["suggestion","Suggestion & Class"]].filter(([k]) => (x.parts ?? ALL_PARTS).includes(k)).map(([k,l]) => link(x[k], esc(x.extra?.labels?.[k] || l))).join("")}</div>
+    ${(x.extra?.boxes || []).map(b => /^https?:\/\/\S+$/i.test(b.value) ? `<p>${link(b.value, esc(b.label || "Open"))}</p>` : `<p class="notice">${b.label ? `<b>${esc(b.label)}:</b> ` : ""}${esc(b.value)}</p>`).join("")}</article>`).join("") || "<p>Nothing found.</p>";
   tilt();
 }
 function printCard(student, phone){
@@ -272,11 +275,19 @@ function renderStudents(){
     + (found.length > 50 ? "<p>আরও আছে, খুঁজে বের করুন।</p>" : "");
   $("exams").innerHTML = examsOf().map(x => `<p>✓ ${esc(x)}</p>`).join("");
 }
+function addBox(box={}){
+  const d = document.createElement("div"); d.className = "stu box";
+  d.innerHTML = `<label>Box-এর নাম<input class="bl" placeholder="যেমন: Question Paper" value="${esc(box.label)}"></label><label>লেখা অথবা link<textarea class="bv" rows="2">${esc(box.value)}</textarea></label><button type="button" class="alt">Box সরান</button>`;
+  d.querySelector("button").onclick = () => d.remove();
+  $("boxes").append(d);
+}
 function fill(id){
   $("pick").innerHTML = '<option value="">+ New item</option>' + db.items.map(x => `<option value="${x.id}">[${esc(db.sections.find(y => y.id === x.section)?.name || x.section)}] ${x.batch ? esc(x.batch)+" ·" : ""} ${esc(x.title)}</option>`).join("");
   $("pick").value = id || "";
   const item = db.items.find(x => String(x.id) === String(id)) || {section:db.sections[0].id};
   FIELDS.forEach(f => $("f_"+f).value = item[f] || "");
+  ["solve","result","suggestion"].forEach(k => $("l_"+k).value = item.extra?.labels?.[k] || "");
+  $("boxes").innerHTML = ""; (item.extra?.boxes || []).forEach(addBox);
   document.querySelectorAll("[data-part]").forEach(c => c.checked = (item.parts ?? ALL_PARTS).includes(c.dataset.part));
 }
 async function openAdmin(){
@@ -378,6 +389,10 @@ $("save").onclick = async () => {
   if(!$("f_title").value.trim()) return msg("Add a title first.");
   const id = $("pick").value, item = {};
   FIELDS.forEach(f => item[f] = $("f_"+f).value.trim());
+  item.extra = {
+    labels:Object.fromEntries(["solve","result","suggestion"].map(k => [k,$("l_"+k).value.trim()])),
+    boxes:[...document.querySelectorAll(".box")].map(d => ({label:d.querySelector(".bl").value.trim(), value:d.querySelector(".bv").value.trim()})).filter(x => x.value)
+  };
   item.parts = [...document.querySelectorAll("[data-part]:checked")].map(c => c.dataset.part).join(",");
   const row = await run((id ? sb.from("items").update(item).eq("id",id) : sb.from("items").insert(item)).select().single());
   await refresh("Saved. Students see it now."); fill(row.id);
@@ -586,6 +601,8 @@ $("undoBtn").onclick = async () => {
   undo = null; $("undoBar").hidden = true;
   await action(); await refresh("ফিরিয়ে আনা হয়েছে"); fill();
 };
+
+$("addBox").onclick = () => addBox();
 
 (async () => {
   if(!window.supabase || !SUPABASE_URL.startsWith("https://")) return document.body.prepend("Setup needed: add your Supabase URL and key in index.html.");
